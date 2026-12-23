@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La Garganta 2D: prototipo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--roca:#1d1113;--hueso:#f2e6d8;--llama:#f2ca5a;--brasa:#cf752b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--roca);color:var(--hueso);
+	font:17px/1.45 system-ui,sans-serif}
+h1,#opciones button{font-family:"Pixelify Sans",ui-monospace,monospace}
+body,button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--llama);outline-offset:3px}
+
+/* El juego: siempre 16:9, centrado en apaisado y arriba en vertical */
+#marco{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+	padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#canvas{display:block;width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9;outline:none;background:#000}
+@media(orientation:portrait){#marco{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 56px)}}
+
+/* Botones táctiles */
+#mando{position:fixed;inset:0;pointer-events:none}
+.zona{position:absolute;pointer-events:auto;touch-action:none;bottom:calc(env(safe-area-inset-bottom) + 14px)}
+#cruceta{left:calc(env(safe-area-inset-left) + 12px);width:176px;height:148px}
+#acciones{right:calc(env(safe-area-inset-right) + 12px);width:184px;height:168px}
+.tecla{position:absolute;display:grid;place-items:center;border:2px solid #f2e6d88c;background:#1d111373;color:#f2e6d8;
+	font-size:15px;pointer-events:none}
+.tecla svg{width:30px;height:30px;fill:currentColor}
+.tecla.pulsada{background:var(--llama);border-color:var(--llama);color:var(--roca)}
+#cruceta .tecla{width:78px;height:78px;border-radius:14px}
+#izq{left:0;top:0}#der{right:0;top:0}
+#cruceta #aba{left:49px;bottom:0;width:78px;height:58px}
+#acciones .tecla{border-radius:50%}
+#salto{right:0;bottom:0;width:88px;height:88px}
+#pico{right:58px;top:0;width:80px;height:80px}
+#rueda{left:0;bottom:0;width:76px;height:76px}
+@media(orientation:portrait){.zona{bottom:calc(env(safe-area-inset-bottom) + 9vh)}}
+#arriba{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 8px);display:flex;gap:8px}
+#arriba button{min-width:44px;height:44px;padding:0 12px;border:0;border-radius:10px;background:#1d1113a6;font-size:15px}
+
+/* Portada */
+#portada{position:fixed;inset:0;display:grid;align-content:center;justify-items:start;gap:14px;overflow:auto;
+	padding:24px max(28px,8vw);background:linear-gradient(90deg,#1d1113f0 0 34%,#1d111333 80%),url(fondo.png) center/cover;image-rendering:pixelated}
+#portada h1{margin:0;font-size:clamp(40px,11vmin,76px);line-height:1;font-weight:700}
+#portada p{margin:0;max-width:34ch}
+#opciones{display:flex;flex-wrap:wrap;gap:12px}
+#opciones button{min-height:52px;padding:0 22px;border:0;border-radius:10px;background:var(--llama);color:var(--roca);font-size:19px;font-weight:700}
+#opciones button+button{background:#1d1113d9;color:var(--hueso);box-shadow:inset 0 0 0 2px var(--hueso)}
+#carga{width:min(320px,80vw)}
+#barra{height:12px;margin-top:8px;background:#0008;border:2px solid var(--hueso)}
+#barra i{display:block;height:100%;width:0;background:var(--llama)}
+#pista{font-size:15px}
+#portada a{color:var(--hueso);font-size:15px;padding:8px 0}
+@media(min-aspect-ratio:1/1){#pista .girar{display:none}}
+</style>
+
+</head>
+<body>
+<div id="marco"><canvas id="canvas" width="1920" height="1080" tabindex="0">Este navegador no puede mostrar el juego.</canvas></div>
+
+<div id="mando" hidden>
+	<div class="zona" id="cruceta">
+		<div class="tecla" id="izq"><svg viewBox="0 0 10 10"><path d="M7 1v8L2 5z"/></svg></div>
+		<div class="tecla" id="der"><svg viewBox="0 0 10 10"><path d="M3 1v8l5-4z"/></svg></div>
+		<div class="tecla" id="aba"><svg viewBox="0 0 10 10"><path d="M1 3h8L5 8z"/></svg></div>
+	</div>
+	<div class="zona" id="acciones">
+		<div class="tecla" id="pico">Pico</div>
+		<div class="tecla" id="rueda">Rodar</div>
+		<div class="tecla" id="salto">Saltar</div>
+	</div>
+</div>
+<div id="arriba" hidden>
+	<button id="menu" type="button">Menú</button>
+	<button id="completa" type="button">Pantalla completa</button>
+</div>
+
+<main id="portada">
+	<h1>La Garganta</h1>
+	<p id="estado">Prototipo de prueba. Cuatro salas y el gran topo.</p>
+	<div id="carga"><span id="porcentaje">Cargando…</span><div id="barra"><i></i></div></div>
+	<div id="opciones" hidden>
+		<button type="button" data-args="">Jugar</button>
+		<button type="button" data-args="--sala=sala3 --entrada=DesdeSala2">Ir al gran topo</button>
+	</div>
+	<p id="pista"><span class="girar">Se juega mejor con el móvil tumbado. </span>Con teclado: flechas, Espacio salta, X golpea y C rueda.</p>
+	<a href="https://github.com/robercano/la-garganta-2d/blob/HEAD/CREDITOS.md">Créditos y licencias</a>
+</main>
+
+<script>
+// Guarda el contexto de audio de Godot para despertarlo al tocar y callarlo al salir de la pestaña
+const audios = [];
+for (const n of ['AudioContext', 'webkitAudioContext']) {
+	const Base = window[n];
+	if (Base) window[n] = class extends Base { constructor(...a) { super(...a); audios.push(this); } };
+}
+</script>
+<script src="index.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6894888,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const canvas = $('canvas');
+let jugando = false;
+
+// --- Carga y arranque ---
+const PCK = CONFIG.executable + '.pck';
+const hecho = {motor: 0, juego: 0}, total = {motor: CONFIG.fileSizes[CONFIG.executable + '.wasm'], juego: CONFIG.fileSizes[PCK]};
+function progreso() {
+	const p = Math.min(100, Math.round(100 * (hecho.motor + hecho.juego) / (total.motor + total.juego)));
+	$('porcentaje').textContent = 'Cargando… ' + p + ' %';
+	$('barra').firstElementChild.style.width = p + '%';
+}
+// En claude.ai el .pck va como texto base64 (juego.txt), porque allí no se sirven archivos .pck: lo decide web/exportar.sh
+const EN_TEXTO = false;
+async function bajarJuego() {
+	if (EN_TEXTO) total.juego *= 4 / 3;
+	const r = await fetch(EN_TEXTO ? 'juego.txt' : PCK);
+	if (!r.ok) throw new Error('el archivo del juego ha dado error ' + r.status);
+	const lector = r.body.getReader(), trozos = [];
+	let largo = 0;
+	for (let t; !(t = await lector.read()).done;) {
+		trozos.push(t.value);
+		hecho.juego = largo += t.value.length;
+		progreso();
+	}
+	const datos = new Uint8Array(await new Blob(trozos).arrayBuffer());
+	if (!EN_TEXTO) return datos.buffer;
+	const crudo = atob(new TextDecoder().decode(datos).trim()), bytes = new Uint8Array(crudo.length);
+	for (let i = 0; i < crudo.length; i++) bytes[i] = crudo.charCodeAt(i);
+	return bytes.buffer;
+}
+const fallo = e => {
+	console.error(e);
+	$('portada').hidden = false;
+	$('opciones').hidden = $('carga').hidden = true;
+	$('estado').textContent = 'No se ha podido cargar el juego: ' + (e && e.message || e);
+};
+const motor = new Engine({...CONFIG, canvas, onProgress(n) { hecho.motor = n; progreso(); }});
+const faltan = Engine.getMissingFeatures({threads: false});
+if (faltan.length) fallo('a este navegador le falta ' + faltan.join(', '));
+else Promise.all([motor.init(CONFIG.executable), bajarJuego().then(b => motor.preloadFile(b, PCK))]).then(() => {
+	$('carga').hidden = true;
+	$('opciones').hidden = false;
+}, fallo);
+
+$('opciones').addEventListener('click', e => {
+	const b = e.target.closest('button');
+	if (!b || jugando) return;
+	jugando = true;
+	if (matchMedia('(pointer: coarse)').matches) pantallaCompleta();
+	$('portada').hidden = true;
+	$('arriba').hidden = false;
+	$('mando').hidden = !(matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints);
+	const args = b.dataset.args ? ['--', ...b.dataset.args.split(' ')] : [];
+	motor.start({args: ['--main-pack', PCK, ...args]}).then(() => canvas.focus(), fallo);
+});
+$('menu').addEventListener('click', () => location.reload());
+
+// --- Pantalla completa (en iPhone no existe: se oculta el botón) ---
+const raiz = document.documentElement;
+async function pantallaCompleta() {
+	try {
+		await raiz.requestFullscreen({navigationUI: 'hide'});
+		await screen.orientation.lock('landscape');
+	} catch (e) { /* no permitido aquí: se juega igual */ }
+}
+if (!document.fullscreenEnabled) $('completa').hidden = true;
+$('completa').addEventListener('click', () => {
+	document.fullscreenElement ? document.exitFullscreen() : pantallaCompleta();
+	canvas.focus();
+});
+document.addEventListener('fullscreenchange', () => {
+	$('completa').textContent = document.fullscreenElement ? 'Salir' : 'Pantalla completa';
+});
+
+// --- Botones táctiles: se traducen a las teclas que ya entiende el juego ---
+const TECLAS = {
+	izq: ['ArrowLeft', 'ArrowLeft'], der: ['ArrowRight', 'ArrowRight'], aba: ['ArrowDown', 'ArrowDown'],
+	salto: ['Space', ' '], pico: ['KeyX', 'x'], rueda: ['KeyC', 'c'],
+};
+const dedos = new Map();   // pointerId -> {zona, botones}
+const activos = new Set();
+function actualizar() {
+	const quiere = new Set([...dedos.values()].flatMap(d => d.botones));
+	for (const id in TECLAS) {
+		if (quiere.has(id) === activos.has(id)) continue;
+		const baja = quiere.has(id);
+		baja ? activos.add(id) : activos.delete(id);
+		$(id).classList.toggle('pulsada', baja);
+		const [code, key] = TECLAS[id];
+		canvas.dispatchEvent(new KeyboardEvent(baja ? 'keydown' : 'keyup', {code, key, bubbles: true, cancelable: true}));
+	}
+}
+// La cruceta va por posición, para poder deslizar el pulgar de un lado a otro sin levantarlo
+function enCruceta(x, y) {
+	const r = $('cruceta').getBoundingClientRect();
+	const dx = x - (r.left + r.width / 2), bajo = y - r.top > 86;
+	if (bajo) return Math.abs(dx) < 45 ? ['aba'] : ['aba', dx < 0 ? 'izq' : 'der'];
+	return Math.abs(dx) < 6 ? [] : [dx < 0 ? 'izq' : 'der'];
+}
+// Las acciones: el botón más cercano al dedo
+function enAcciones(x, y) {
+	let mejor = null, dist = 1.35;
+	for (const id of ['salto', 'pico', 'rueda']) {
+		const r = $(id).getBoundingClientRect();
+		const d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) / (r.width / 2);
+		if (d < dist) { dist = d; mejor = id; }
+	}
+	return mejor ? [mejor] : [];
+}
+for (const [zona, leer] of [['cruceta', enCruceta], ['acciones', enAcciones]]) {
+	const el = $(zona);
+	const mover = e => { dedos.set(e.pointerId, {botones: leer(e.clientX, e.clientY)}); actualizar(); };
+	el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); mover(e); canvas.focus(); });
+	el.addEventListener('pointermove', e => { if (dedos.has(e.pointerId)) mover(e); });
+	for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'])
+		el.addEventListener(t, e => { dedos.delete(e.pointerId); actualizar(); });
+}
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (jugando) e.preventDefault(); }, {passive: false});
+
+// --- Sonido: despertar con el primer toque; al salir, soltar botones y callar ---
+const despertar = () => audios.forEach(a => { if (a.state !== 'running') a.resume().catch(() => {}); });
+for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, despertar, true);
+document.addEventListener('visibilitychange', () => {
+	if (document.hidden) { dedos.clear(); actualizar(); audios.forEach(a => a.suspend().catch(() => {})); }
+	else despertar();
+});
+}
+</script>
+</body>
+</html>
+
