@@ -26,7 +26,7 @@ button:focus-visible{outline:3px solid var(--llama);outline-offset:3px}
 #mando{position:fixed;inset:0;pointer-events:none}
 .zona{position:absolute;pointer-events:auto;touch-action:none;bottom:calc(env(safe-area-inset-bottom) + 14px)}
 #cruceta{left:calc(env(safe-area-inset-left) + 12px);width:176px;height:148px}
-#acciones{right:calc(env(safe-area-inset-right) + 12px);width:184px;height:168px}
+#acciones{right:calc(env(safe-area-inset-right) + 12px);width:184px;height:216px}
 .tecla{position:absolute;display:grid;place-items:center;border:2px solid #f2e6d88c;background:#1d111373;color:#f2e6d8;
 	font-size:15px;pointer-events:none}
 .tecla svg{width:30px;height:30px;fill:currentColor}
@@ -36,7 +36,8 @@ button:focus-visible{outline:3px solid var(--llama);outline-offset:3px}
 #cruceta #aba{left:49px;bottom:0;width:78px;height:58px}
 #acciones .tecla{border-radius:50%}
 #salto{right:0;bottom:0;width:88px;height:88px}
-#pico{right:58px;top:0;width:80px;height:80px}
+#pico{right:58px;bottom:88px;width:80px;height:80px}
+#fuerte{right:0;bottom:144px;width:72px;height:72px}
 #rueda{left:0;bottom:0;width:76px;height:76px}
 @media(orientation:portrait){.zona{bottom:calc(env(safe-area-inset-bottom) + 9vh)}}
 #arriba{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 8px);display:flex;gap:8px}
@@ -70,6 +71,7 @@ button:focus-visible{outline:3px solid var(--llama);outline-offset:3px}
 	</div>
 	<div class="zona" id="acciones">
 		<div class="tecla" id="pico">Pico</div>
+		<div class="tecla" id="fuerte">Fuerte</div>
 		<div class="tecla" id="rueda">Rodar</div>
 		<div class="tecla" id="salto">Saltar</div>
 	</div>
@@ -87,7 +89,7 @@ button:focus-visible{outline:3px solid var(--llama);outline-offset:3px}
 		<button type="button" data-args="">Jugar</button>
 		<button type="button" data-args="--sala=sala3 --entrada=DesdeSala2">Ir al gran topo</button>
 	</div>
-	<p id="pista"><span class="girar">Se juega mejor con el móvil tumbado. </span>Con teclado: flechas, Espacio salta, X golpea y C rueda.</p>
+	<p id="pista"><span class="girar">Se juega mejor con el móvil tumbado. </span>Mantén pulsado Fuerte para cargar el golpe. Con teclado: flechas, Espacio salta, X golpea, V golpe fuerte y C rueda.</p>
 	<a href="https://github.com/robercano/la-garganta-2d/blob/HEAD/CREDITOS.md">Créditos y licencias</a>
 </main>
 
@@ -103,7 +105,7 @@ for (const n of ['AudioContext', 'webkitAudioContext']) {
 <script>
 {
 const $ = id => document.getElementById(id);
-const CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6894888,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6898280,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const canvas = $('canvas');
 let jugando = false;
 
@@ -181,7 +183,7 @@ document.addEventListener('fullscreenchange', () => {
 // --- Botones táctiles: se traducen a las teclas que ya entiende el juego ---
 const TECLAS = {
 	izq: ['ArrowLeft', 'ArrowLeft'], der: ['ArrowRight', 'ArrowRight'], aba: ['ArrowDown', 'ArrowDown'],
-	salto: ['Space', ' '], pico: ['KeyX', 'x'], rueda: ['KeyC', 'c'],
+	salto: ['Space', ' '], pico: ['KeyX', 'x'], fuerte: ['KeyV', 'v'], rueda: ['KeyC', 'c'],
 };
 const dedos = new Map();   // pointerId -> {zona, botones}
 const activos = new Set();
@@ -206,7 +208,7 @@ function enCruceta(x, y) {
 // Las acciones: el botón más cercano al dedo
 function enAcciones(x, y) {
 	let mejor = null, dist = 1.35;
-	for (const id of ['salto', 'pico', 'rueda']) {
+	for (const id of ['salto', 'pico', 'fuerte', 'rueda']) {
 		const r = $(id).getBoundingClientRect();
 		const d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) / (r.width / 2);
 		if (d < dist) { dist = d; mejor = id; }
